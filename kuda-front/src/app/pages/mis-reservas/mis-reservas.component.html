@@ -1,0 +1,438 @@
+<div class="container" style="padding-top: 1.25rem;">
+  <header class="reservas-head">
+    <h2>Mis reservas actuales</h2>
+    <p class="help">Tus reservas próximas en CEF Actividades.</p>
+  </header>
+
+  <div class="card card-pad banner-pago-en-curso" *ngIf="bannerPagoEnCurso" role="status">
+    <p class="help" style="margin: 0;">{{ bannerPagoEnCurso }}</p>
+  </div>
+
+  <div class="card card-pad success-banner" *ngIf="bannerSuccess" role="status" style="display: flex; justify-content: space-between; align-items: center;">
+    <span>{{ bannerSuccess }}</span>
+    <button type="button" (click)="bannerSuccess = ''" aria-label="Cerrar" style="background: none; border: none; cursor: pointer; font-size: 1.2rem; padding: 0; color: inherit;">&times;</button>
+  </div>
+
+  <div class="card card-pad banner-error" *ngIf="bannerError" style="display: flex; justify-content: space-between; align-items: center;">
+    <p style="margin: 0;">{{ bannerError }}</p>
+    <button type="button" (click)="bannerError = ''" aria-label="Cerrar" style="background: none; border: none; cursor: pointer; font-size: 1.2rem; padding: 0; color: inherit;">&times;</button>
+  </div>
+
+  <!-- Filtros -->
+  <form class="filtros-form" [formGroup]="filtros">
+    <div class="filtros-row">
+      <div class="field">
+        <div class="label">Actividad</div>
+        <select class="control" formControlName="actividad">
+          <option value="">Todas</option>
+          <option *ngFor="let a of actividades" [value]="a">{{ a }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Sala</div>
+        <select class="control" formControlName="sede">
+          <option value="">Todas</option>
+          <option *ngFor="let s of sedes" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+
+    </div>
+  </form>
+
+  <!-- Estados -->
+  <div class="card card-pad empty-state" *ngIf="isLoading">
+    <p class="help">Cargando…</p>
+  </div>
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && errorMsg">
+    <p class="error-text">{{ errorMsg }}</p>
+  </div>
+
+  <div
+    class="card card-pad empty-state"
+    *ngIf="!isLoading && !errorMsg && items.length === 0 && !hayFiltros()"
+  >
+    <p>No posee reservas</p>
+  </div>
+
+  <div
+    class="card card-pad empty-state"
+    *ngIf="!isLoading && !errorMsg && items.length === 0 && hayFiltros()"
+  >
+    <p class="help">No se encontraron reservas</p>
+
+  </div>
+
+  <!-- Listado -->
+  <ul class="reservas-grid" *ngIf="!isLoading && !errorMsg && items.length > 0">
+    <ng-container *ngFor="let item of items">
+      <!-- Card de reserva individual -->
+      <li
+        *ngIf="item.kind === 'individual'"
+        class="card card-pad reserva-card"
+      >
+        <ng-container *ngIf="item.reserva as r">
+          <div class="reserva-head">
+            <div style="flex: 1;">
+              <h3 class="reserva-actividad">{{ r.actividad }}</h3>
+              <p class="help" style="margin-top: 0.25rem; font-size: 0.85rem; cursor: pointer;" 
+                 *ngIf="r.actividadDescripcion"
+                 (click)="r.descripcionExpandida = !r.descripcionExpandida">
+                {{ r.descripcionExpandida ? r.actividadDescripcion : acortarDescripcion(r.actividadDescripcion) }}
+              </p>
+            </div>
+            <span
+              class="estado-badge"
+              [class.badge-cancelada]="r.estado === 'CANCELADA'"
+              [class.badge-completada]="r.estado === 'COMPLETADA'"
+              [class.badge-espera]="r.estado === 'EN_ESPERA'"
+            >
+              {{ estadoLabel(r) }}
+            </span>
+          </div>
+
+          <dl class="reserva-info">
+            <div class="reserva-info-row">
+              <dt>Sala</dt>
+              <dd>{{ r.sede }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Día</dt>
+              <dd>{{ r.diaSemana }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Horario</dt>
+              <dd>{{ r.horaInicio }} – {{ r.horaFin }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Modalidad</dt>
+              <dd>
+                <span class="modalidad-badge" [class.badge-individual]="r.modalidad === 'INDIVIDUAL'">
+                  {{ modalidadLabel(r) }}
+                </span>
+              </dd>
+            </div>
+            <div class="reserva-info-row" *ngIf="r.tipoPago === 'SEÑA'">
+              <dt>Estado de seña</dt>
+              <dd>
+                <span [style.color]="r.estadoSena === 'COMPLETADA' ? 'var(--success-color, #2ecc71)' : 'var(--warning-color, #e67e22)'" style="font-weight: bold; font-size: 0.85rem;">
+                  {{ estadoSenaLabel(r) }}
+                </span>
+              </dd>
+            </div>
+            <div class="reserva-info-row" *ngIf="r.proximaFecha">
+              <dt>Fecha</dt>
+              <dd>{{ r.proximaFecha | fechaAr }}</dd>
+            </div>
+          </dl>
+
+          <div class="form-actions" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            <button
+              *ngIf="r.tipoPago === 'SEÑA' && r.estadoSena === 'PENDIENTE'"
+              type="button"
+              class="btn btn-primary"
+              [disabled]="isCompletandoSena"
+              (click)="completarSenaReserva(r)"
+              style="width: 100%;"
+            >
+              {{ isCompletandoSena ? 'Completando…' : 'Completar seña' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="abrirDetalle(r)" style="flex: 1; min-width: 100px;">
+              Ver detalle
+            </button>
+            <button
+              *ngIf="esCancelable(r)"
+              type="button"
+              class="btn btn-danger"
+              (click)="abrirCancelacion(r)"
+              style="flex: 1; min-width: 100px;"
+            >
+              Cancelar Clase
+            </button>
+          </div>
+        </ng-container>
+      </li>
+
+      <!-- Card de grupo (abonado) -->
+      <li
+        *ngIf="item.kind === 'grupo'"
+        class="card card-pad reserva-card"
+      >
+        <ng-container *ngIf="item.grupo as g">
+          <div class="reserva-head">
+            <div style="flex: 1;">
+              <h3 class="reserva-actividad">{{ g.actividad }}</h3>
+              <p class="help" style="margin-top: 0.25rem; font-size: 0.85rem; cursor: pointer;" 
+                 *ngIf="g.actividadDescripcion"
+                 (click)="g.descripcionExpandida = !g.descripcionExpandida">
+                {{ g.descripcionExpandida ? g.actividadDescripcion : acortarDescripcion(g.actividadDescripcion) }}
+              </p>
+            </div>
+            <span class="modalidad-badge" [style.opacity]="g.estadoMensualidad === 'CANCELADA' ? '0.6' : '1'" [style.background]="g.estadoMensualidad === 'CANCELADA' ? '#e2e8f0' : ''" [style.color]="g.estadoMensualidad === 'CANCELADA' ? '#64748b' : ''">
+              Abonado {{ g.estadoMensualidad === 'CANCELADA' ? '(Cancelado)' : '' }}
+            </span>
+          </div>
+
+          <dl class="reserva-info">
+            <div class="reserva-info-row" *ngIf="g.estadoMensualidad">
+              <dt>Estado de pase</dt>
+              <dd>
+                <span [style.color]="colorEstadoMensualidad(g.estadoMensualidad)" style="font-weight: bold;">
+                  {{ estadoMensualidadLabel(g.estadoMensualidad) }}
+                </span>
+                <div *ngIf="g.estadoMensualidad === 'EN_GRACIA' && g.diasGraciaRestantes != null" style="font-size: 0.8rem; color: #64748b; margin-top: 0.2rem;">
+                  Quedan {{ g.diasGraciaRestantes }} día(s) de gracia para pagar.
+                </div>
+              </dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Sala</dt>
+              <dd>{{ g.sede }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Día</dt>
+              <dd>{{ g.diaSemana }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Horario</dt>
+              <dd>{{ g.horaInicio }} – {{ g.horaFin }}</dd>
+            </div>
+            <div class="reserva-info-row" *ngIf="g.periodoInicio && g.periodoFin">
+              <dt>Período</dt>
+              <dd>{{ g.periodoInicio | fechaAr }} – {{ g.periodoFin | fechaAr }}</dd>
+            </div>
+            <div class="reserva-info-row">
+              <dt>Clases reservadas</dt>
+              <dd>
+                {{ g.cantidadActivas }} activas<span *ngIf="(g.cantidadPendientes ?? 0) > 0"> / {{ g.cantidadPendientes }} pendientes de pago</span> / {{ g.totalClases || g.reservas.length }} totales
+                <div *ngIf="g.estadoMensualidad === 'CANCELADA'" style="font-size: 0.8rem; color: #64748b; margin-top: 0.2rem;">
+                  Quedan en curso las clases no canceladas.
+                </div>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="form-actions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" (click)="abrirDetalleGrupo(g)" style="flex: 1;">
+              Ver detalle
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="pagarMes(g)"
+              style="flex: 1;"
+              *ngIf="g.mostrarPagarMes && g.requierePago"
+              [disabled]="isPagandoMes"
+            >
+              {{ isPagandoMes ? 'Procesando…' : 'Pagar mes' }}
+            </button>
+            <button type="button" class="btn btn-danger" (click)="abrirCancelacionMensual(g)" style="flex: 1;" *ngIf="g.estadoMensualidad === 'VIGENTE'">
+              Cancelar Pase
+            </button>
+          </div>
+        </ng-container>
+      </li>
+    </ng-container>
+  </ul>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-backdrop" *ngIf="reservaSeleccionada || grupoSeleccionado" (click)="cerrarModal()">
+  <div class="modal-card card card-pad" (click)="$event.stopPropagation()">
+
+    <!-- Paso: detalle de grupo (abonado) -->
+    <ng-container *ngIf="modalPaso === 'detalle-grupo' && grupoSeleccionado as g">
+      <div class="modal-head">
+        <div style="flex: 1;">
+          <h3>{{ g.actividad }}</h3>
+          <p class="help" style="margin-top: 0.25rem; font-size: 0.85rem; cursor: pointer;" 
+             *ngIf="g.actividadDescripcion"
+             (click)="g.descripcionExpandida = !g.descripcionExpandida">
+            {{ g.descripcionExpandida ? g.actividadDescripcion : acortarDescripcion(g.actividadDescripcion) }}
+          </p>
+        </div>
+        <span class="modalidad-badge">Abonado</span>
+      </div>
+
+      <dl class="reserva-info">
+        <div class="reserva-info-row">
+          <dt>Sala</dt>
+          <dd>{{ g.sede }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Día y horario</dt>
+          <dd>{{ g.diaSemana }} {{ g.horaInicio }} – {{ g.horaFin }}</dd>
+        </div>
+        <div class="reserva-info-row" *ngIf="g.periodoInicio && g.periodoFin">
+          <dt>Período</dt>
+          <dd>{{ g.periodoInicio | fechaAr }} – {{ g.periodoFin | fechaAr }}</dd>
+        </div>
+      </dl>
+
+      <h4 style="margin-top: 1rem;">Reservas generadas</h4>
+      <ul class="reservas-grid" style="margin-top: 0.5rem;">
+        <li class="card card-pad reserva-card" *ngFor="let r of g.reservas">
+          <div class="reserva-head">
+            <strong>{{ (r.proximaFecha ?? r.fechaReserva) | fechaAr }}</strong>
+            <span
+              class="estado-badge"
+              [class.badge-cancelada]="r.estado === 'CANCELADA'"
+              [class.badge-completada]="r.estado === 'COMPLETADA'"
+            >
+              {{ estadoLabel(r) }}
+            </span>
+          </div>
+          <p class="help" *ngIf="r.estado === 'CANCELADA' && r.canceladaPor === 'CEF'" style="margin-top: 0.25rem; font-size: 0.8rem;">
+            Cancelada por CEF{{ r.id === 0 ? ' — esta fecha no se cobró' : '' }}
+          </p>
+          <div class="form-actions">
+            <button
+              *ngIf="esCancelable(r)"
+              type="button"
+              class="btn btn-danger"
+              (click)="abrirCancelacionDesdeGrupo(r)"
+            >
+              Cancelar
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <div class="form-actions" style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+        <button class="btn btn-danger" type="button" (click)="abrirCancelacionMensual(g)" style="flex: 1;">
+          Cancelar Pase Completo
+        </button>
+        <button class="btn btn-secondary" type="button" (click)="cerrarModal()" style="flex: 1;">Cerrar</button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: detalle -->
+    <ng-container *ngIf="modalPaso === 'detalle' && reservaSeleccionada as r">
+      <div class="modal-head">
+        <div style="flex: 1;">
+          <h3>{{ r.actividad }}</h3>
+          <p class="help" style="margin-top: 0.25rem; font-size: 0.85rem; cursor: pointer;" 
+             *ngIf="r.actividadDescripcion"
+             (click)="r.descripcionExpandida = !r.descripcionExpandida">
+            {{ r.descripcionExpandida ? r.actividadDescripcion : acortarDescripcion(r.actividadDescripcion) }}
+          </p>
+        </div>
+        <span class="estado-badge" [class.badge-cancelada]="r.estado === 'CANCELADA'">
+          {{ estadoLabel(r) }}
+        </span>
+      </div>
+
+      <dl class="reserva-info">
+        <div class="reserva-info-row">
+          <dt>Sala</dt>
+          <dd>{{ r.sede }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Día</dt>
+          <dd>{{ r.diaSemana }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Horario</dt>
+          <dd>{{ r.horaInicio }} – {{ r.horaFin }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Modalidad</dt>
+          <dd>{{ modalidadLabel(r) }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Tipo de pago</dt>
+          <dd>{{ tipoPagoLabel(r) }}</dd>
+        </div>
+        <div class="reserva-info-row" *ngIf="r.tipoPago === 'SEÑA'">
+          <dt>Estado de seña</dt>
+          <dd>
+            <span [style.color]="r.estadoSena === 'COMPLETADA' ? 'var(--success-color, #2ecc71)' : 'var(--warning-color, #e67e22)'" style="font-weight: bold;">
+              {{ estadoSenaLabel(r) }}
+            </span>
+          </dd>
+        </div>
+        <div class="reserva-info-row" *ngIf="r.tipoPago === 'SEÑA' && r.montoTotal">
+          <dt>Monto total</dt>
+          <dd>${{ r.montoTotal | number }}</dd>
+        </div>
+        <div class="reserva-info-row" *ngIf="r.montoAbonado">
+          <dt>{{ r.tipoPago === 'SEÑA' ? 'Monto señado' : 'Monto abonado' }}</dt>
+          <dd>${{ r.montoAbonado | number }}</dd>
+        </div>
+        <div class="reserva-info-row">
+          <dt>Fecha</dt>
+          <dd>{{ (r.proximaFecha ?? r.fechaReserva) | fechaAr }}</dd>
+        </div>
+        <div class="reserva-info-row" *ngIf="r.estado === 'CANCELADA' && r.canceladaPor">
+          <dt>Cancelada por</dt>
+          <dd>{{ canceladaPorLabel(r) }}</dd>
+        </div>
+      </dl>
+
+      <div class="form-actions" style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <button *ngIf="r.tipoPago === 'SEÑA' && r.estadoSena === 'PENDIENTE'" class="btn btn-primary" type="button" [disabled]="isCompletandoSena" (click)="completarSenaReserva(r)" style="width: 100%;">
+          {{ isCompletandoSena ? 'Completando…' : 'Completar seña' }}
+        </button>
+        <div style="display: flex; gap: 0.5rem; width: 100%;">
+          <button *ngIf="esCancelable(r)" class="btn btn-danger" type="button" (click)="irACancelar()" style="flex: 1;">
+            Cancelar Clase
+          </button>
+          <button class="btn btn-secondary" type="button" (click)="cerrarModal()" style="flex: 1;">Cerrar</button>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Paso: confirmar cancelación -->
+    <ng-container *ngIf="modalPaso === 'confirmar-cancelacion'">
+      <!-- Cancelar reserva individual -->
+      <ng-container *ngIf="reservaSeleccionada as r">
+        <h3 class="modal-titulo">Cancelar reserva</h3>
+
+        <p class="help">
+          ¿Estás seguro de que deseas cancelar esta reserva?
+        </p>
+
+        <div class="aviso-cancelacion">
+          <p>{{ mensajeCancelacionPreview(r) }}</p>
+        </div>
+      </ng-container>
+
+      <!-- Cancelar mensualidad completa -->
+      <ng-container *ngIf="grupoSeleccionado && !reservaSeleccionada">
+        <h3 class="modal-titulo">Cancelar Pase Mensual</h3>
+
+        <p class="help">
+          ¿Estás seguro de que deseas dar de baja este pase mensual? Se cancelarán todas las clases futuras y se liberarán los cupos correspondientes.
+        </p>
+
+        <div class="aviso-cancelacion" *ngIf="!esMensualidadImpaga(grupoSeleccionado)">
+          <p>Se generarán cupones de crédito por el monto abonado de las clases futuras que falten más de 24 horas para comenzar.</p>
+        </div>
+        <div class="aviso-cancelacion" *ngIf="esMensualidadImpaga(grupoSeleccionado)">
+          <p>Este mes todavía no fue abonado, por lo que no se generará ningún cupón ni reintegro.</p>
+        </div>
+      </ng-container>
+
+      <p class="error-text" *ngIf="errorCancelacion">{{ errorCancelacion }}</p>
+
+      <div class="form-actions">
+        <button class="btn btn-danger" type="button" [disabled]="isCancelando" (click)="confirmarCancelacion()">
+          {{ isCancelando ? 'Cancelando…' : 'Confirmar cancelación' }}
+        </button>
+        <button class="btn btn-secondary" type="button" (click)="volverDesdeCancelacion()">Volver</button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: resultado cancelación -->
+    <ng-container *ngIf="modalPaso === 'resultado-cancelacion' && resultadoCancelacion as rc">
+      <div class="resultado-ok">
+        <span class="resultado-icono">✓</span>
+        <p class="help" style="font-weight: bold; margin-top: 0.5rem; font-size: 1.1rem;">La cancelación se realizó con éxito.</p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" (click)="cerrarModal()">Aceptar</button>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

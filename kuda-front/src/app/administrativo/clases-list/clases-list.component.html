@@ -1,0 +1,494 @@
+<section class="card usuarios-section clases-section">
+  <div class="card-head">
+    <h3>Clases</h3>
+    <div class="card-head-actions">
+      <button
+        *ngIf="isDueno"
+        type="button"
+        class="btn btn-secondary"
+        (click)="abrirModalGracia()"
+      >
+        Configurar días de gracia
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="onAgregar()"
+      >
+        Agregar clase
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <form class="filtros-form" [formGroup]="filtros">
+    <div class="filtros-row">
+      <div class="field">
+        <div class="label">Actividad</div>
+        <select class="control" formControlName="actividad">
+          <option value="">Todas</option>
+          <option *ngFor="let a of actividadesFiltro" [value]="a">{{ a }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Día</div>
+        <select class="control" formControlName="dia">
+          <option value="">Todos</option>
+          <option *ngFor="let d of diasFiltro" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Hora de inicio</div>
+        <select class="control" formControlName="horaInicio">
+          <option value="">Todas</option>
+          <option *ngFor="let h of horasFiltro" [value]="h">{{ formatHoraFiltro(h) }}</option>
+        </select>
+      </div>
+      <button *ngIf="hayFiltros()" type="button" class="btn btn-secondary btn-limpiar" (click)="limpiarFiltros()">
+        Limpiar
+      </button>
+    </div>
+  </form>
+
+  <div class="card card-pad" *ngIf="isLoading">
+    <p class="help">Cargando…</p>
+  </div>
+
+  <div class="card card-pad" *ngIf="!isLoading && errorMsg">
+    <p class="error-text">{{ errorMsg }}</p>
+  </div>
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && !errorMsg && clasesFiltradas.length === 0">
+    <p>No hay clases</p>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !errorMsg && clasesFiltradas.length > 0">
+    <section class="actividad-grupo" *ngFor="let grupo of clasesPorActividad">
+      <h4 class="actividad-titulo">{{ grupo.actividad }}</h4>
+      <ul class="clases-grid">
+        <li class="card card-pad clase-card" *ngFor="let clase of grupo.clases">
+          <div class="clase-card-head">
+            <div class="clase-card-head-main">
+              <h5 class="clase-actividad-nombre">{{ grupo.actividad }}</h5>
+              <p class="clase-fecha-hora">{{ formatFechaHora(clase) }}</p>
+            </div>
+          </div>
+
+          <dl class="clase-info">
+            <div class="clase-info-row">
+              <dt>Profesor</dt>
+              <dd>{{ nombreProfesor(clase) }}</dd>
+            </div>
+            <div class="clase-info-row">
+              <dt>Sala</dt>
+              <dd>{{ nombreSala(clase) }}</dd>
+            </div>
+          </dl>
+
+          <div class="clase-cupo" [class.is-lleno]="cupoLleno(clase)">
+            <div class="clase-cupo-top">
+              <span class="clase-cupo-label">Cupo</span>
+              <span class="clase-cupo-valor">
+                <strong>{{ clase.cupoOcupado ?? '—' }}</strong> / {{ clase.cupoMaximo }}
+                <span class="clase-cupo-tag" *ngIf="cupoLleno(clase)">Completo</span>
+              </span>
+            </div>
+            <div class="clase-cupo-barra">
+              <span class="clase-cupo-fill" [style.width.%]="cupoPorcentaje(clase)"></span>
+            </div>
+          </div>
+
+          <div class="clase-acciones" *ngIf="isAdministrativo">
+            <button type="button" class="btn-clase accion-modificar" (click)="onModificar(clase)">
+              Modificar
+            </button>
+            <button type="button" class="btn-clase accion-lista" (click)="onVerListaEspera(clase)">
+              Ver lista de espera
+            </button>
+            <button type="button" class="btn-clase accion-lista" (click)="onVerInscriptos(clase)">
+              Ver inscriptos
+            </button>
+            <button type="button" class="btn-clase accion-cancelar" (click)="onCancelar(clase)">
+              Cancelar clase
+            </button>
+            <button type="button" class="btn-clase accion-eliminar" (click)="onEliminar(clase)">
+              Eliminar clase
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </ng-container>
+</section>
+
+<!-- Modal: Agregar / Modificar clase -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalFormulario"
+  role="presentation"
+  (click)="cerrarModalFormulario()"
+>
+  <div
+    class="card card-pad modal-panel modal-panel-form"
+    role="dialog"
+    aria-labelledby="modal-form-clase-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-form-clase-title" class="modal-title">{{ formularioTitulo }}</h4>
+
+    <p class="help" *ngIf="catalogosLoading">Cargando opciones…</p>
+    <p class="error-text" *ngIf="catalogosError">{{ catalogosError }}</p>
+
+    <form class="form" [formGroup]="claseForm" (ngSubmit)="submitFormulario()" ngNativeValidate>
+      <div class="field">
+        <label class="label" for="clase-actividad">Actividad</label>
+        <select id="clase-actividad" class="control" formControlName="actividadId" required>
+          <option value="" disabled>Seleccionar actividad</option>
+          <option *ngFor="let a of actividades" [ngValue]="a.id">{{ a.nombre }}</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="clase-profesor">Profesor</label>
+        <select id="clase-profesor" class="control" formControlName="profesorId"
+          [attr.disabled]="!claseForm.get('actividadId')?.value ? true : null" required>
+          <option value="" disabled>
+            {{ claseForm.get('actividadId')?.value ? 'Seleccionar profesor' : 'Primero seleccioná una actividad' }}
+          </option>
+          <option *ngFor="let p of profesoresPorActividad" [ngValue]="p.id">
+            {{ labelProfesor(p) }}
+          </option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="clase-sala">Sala</label>
+        <select id="clase-sala" class="control" formControlName="salaId" required>
+          <option value="" disabled>Seleccionar sala</option>
+          <option *ngFor="let s of salas" [ngValue]="s.id">{{ labelSala(s) }}</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="label" for="clase-dia">Día</label>
+        <select id="clase-dia" class="control" formControlName="dia_semana">
+          <option *ngFor="let d of diasClase" [value]="d.value">{{ d.label }}</option>
+        </select>
+      </div>
+
+      <div class="form-row form-row-2">
+        <div class="field">
+          <label class="label" for="clase-inicio">Horario inicio</label>
+          <select id="clase-inicio" class="control" formControlName="horario_inicio">
+            <option *ngFor="let h of horasPermitidas" [value]="h">{{ h }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="clase-fin">Horario fin</label>
+          <input id="clase-fin" class="control is-readonly" type="time" formControlName="horario_fin" readonly tabindex="-1" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="clase-cupo">Cupo máximo</label>
+        <input
+          id="clase-cupo"
+          class="control"
+          type="number"
+          formControlName="cupo_maximo"
+          min="1"
+          [attr.max]="maxCupoSalaSeleccionada"
+          [attr.aria-invalid]="cupoRangoInvalido ? true : null"
+        />
+        <p class="error-text" *ngIf="cupoRangoInvalido">{{ cupoRangoMsg }}</p>
+      </div>
+
+      <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="modalSubmitting || catalogosLoading"
+        >
+          {{ formMode === 'agregar' ? 'Agregar clase' : 'Guardar cambios' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cerrarModalFormulario()"
+          [disabled]="modalSubmitting"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Cancelar clase -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalCancelar"
+  role="presentation"
+  (click)="cerrarModalCancelar()"
+>
+  <div
+    class="card card-pad modal-panel"
+    role="dialog"
+    aria-labelledby="modal-cancelar-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-cancelar-title" class="modal-title">Cancelar clase</h4>
+    <p class="help" *ngIf="selectedClase">
+      {{ nombreActividad(selectedClase) }} — {{ selectedClase.dia_semana }}
+      {{ selectedClase.hora_inicio }} – {{ selectedClase.hora_fin }}
+    </p>
+
+    <form class="form" (ngSubmit)="submitCancelar()">
+      <div class="field">
+        <label class="label">Fecha a cancelar</label>
+        <div class="date-carousel">
+          <button type="button" class="btn-arrow" (click)="prevFechaCancelacion()" [disabled]="fechaCancelacionIndex === 0">
+            ◀
+          </button>
+          <div class="date-display-wrapper">
+            <div class="date-display" [ngClass]="{'slide-left': slidingLeft, 'slide-right': slidingRight}">
+              {{ formatFechaDisplay(cancelarFecha) }}
+            </div>
+          </div>
+          <button type="button" class="btn-arrow" (click)="nextFechaCancelacion()" [disabled]="fechaCancelacionIndex === fechasCancelacion.length - 1">
+            ▶
+          </button>
+        </div>
+      </div>
+
+      <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="modalSubmitting || !cancelarFecha">
+          Cancelar clase
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cerrarModalCancelar()"
+          [disabled]="modalSubmitting"
+        >
+          Volver
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Eliminar clase -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalEliminar"
+  role="presentation"
+  (click)="cerrarModalEliminar()"
+>
+  <div
+    class="card card-pad modal-panel modal-panel-danger"
+    role="dialog"
+    aria-labelledby="modal-eliminar-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-eliminar-title" class="modal-title">Eliminar clase</h4>
+    <p class="help" *ngIf="selectedClase">
+      ¿Confirmás eliminar la clase de <strong>{{ nombreActividad(selectedClase) }}</strong>
+      ({{ selectedClase.dia_semana }} {{ selectedClase.hora_inicio }} –
+      {{ selectedClase.hora_fin }}, sala {{ nombreSala(selectedClase) }})?
+    </p>
+
+    <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-danger"
+        (click)="submitEliminar()"
+        [disabled]="modalSubmitting"
+      >
+        Confirmar
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cerrarModalEliminar()"
+        [disabled]="modalSubmitting"
+      >
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Lista de espera -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalListaEspera"
+  role="presentation"
+  (click)="cerrarModalListaEspera()"
+>
+  <div
+    class="card card-pad modal-panel modal-panel-wide"
+    role="dialog"
+    aria-labelledby="modal-lista-espera-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-lista-espera-title" class="modal-title">Lista de espera</h4>
+    <p class="help" *ngIf="selectedClase">
+      {{ nombreActividad(selectedClase) }} — {{ selectedClase.dia_semana }}
+      {{ selectedClase.hora_inicio }} – {{ selectedClase.hora_fin }}
+    </p>
+
+    <p class="help" *ngIf="listaEsperaLoading">Cargando lista de espera…</p>
+    <p class="error-text" *ngIf="listaEsperaError">{{ listaEsperaError }}</p>
+    <p class="help" *ngIf="!listaEsperaLoading && !listaEsperaError && listaEsperaItems.length === 0">
+      No hay clientes en la lista de espera
+    </p>
+
+    <ul class="lista-espera-items" *ngIf="!listaEsperaLoading && listaEsperaItems.length > 0">
+      <li class="lista-espera-item" *ngFor="let item of listaEsperaItems">
+        <div class="lista-espera-info">
+          <strong>{{ nombreClienteLista(item) }}</strong>
+          <span class="help">{{ item.cliente?.email ?? item.cliente_email }}</span>
+          <span class="help">Puesto {{ item.posicion }} · {{ tipoListaLabel(item) }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-danger"
+          (click)="removerDeListaEspera(item)"
+          [disabled]="modalSubmitting"
+        >
+          Remover
+        </button>
+      </li>
+    </ul>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cerrarModalListaEspera()"
+        [disabled]="modalSubmitting"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Inscriptos -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalInscriptos"
+  role="presentation"
+  (click)="cerrarModalInscriptos()"
+>
+  <div
+    class="card card-pad modal-panel modal-panel-wide"
+    role="dialog"
+    aria-labelledby="modal-inscriptos-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-inscriptos-title" class="modal-title">Clientes Inscriptos</h4>
+    <p class="help" *ngIf="selectedClase">
+      {{ nombreActividad(selectedClase) }} — {{ selectedClase.dia_semana }}
+      {{ selectedClase.hora_inicio }} – {{ selectedClase.hora_fin }}
+    </p>
+
+    <p class="help" *ngIf="inscriptosLoading">Cargando inscriptos…</p>
+    <p class="error-text" *ngIf="inscriptosError">{{ inscriptosError }}</p>
+    <p class="help" *ngIf="!inscriptosLoading && !inscriptosError && inscriptosItems.length === 0">
+      No hay inscriptos
+    </p>
+
+    <div class="table-responsive" *ngIf="!inscriptosLoading && inscriptosItems.length > 0" style="margin-top: 1rem; max-height: 300px; overflow-y: auto;">
+      <table class="table-inscriptos" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border); color: var(--muted); font-weight: 600;">
+            <th style="padding: 0.5rem 0.25rem;">Cliente</th>
+            <th style="padding: 0.5rem 0.25rem;">Email</th>
+            <th style="padding: 0.5rem 0.25rem;">Teléfono</th>
+            <th style="padding: 0.5rem 0.25rem; text-align: right;">Tipo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of inscriptosItems" style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 0.75rem 0.25rem; font-weight: 500;">
+              {{ item.cliente?.nombre }} {{ item.cliente?.apellido }}
+            </td>
+            <td style="padding: 0.75rem 0.25rem; color: var(--muted);">
+              {{ item.cliente?.email }}
+            </td>
+            <td style="padding: 0.75rem 0.25rem; color: var(--muted);">
+              {{ item.cliente?.telefono || '—' }}
+            </td>
+            <td style="padding: 0.75rem 0.25rem; text-align: right; white-space: nowrap;">
+              <span class="tipo-badge" [ngClass]="item.tipo === 'Mensual' ? 'tipo-badge-mensual' : 'tipo-badge-individual'">
+                {{ item.tipo }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cerrarModalInscriptos()"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Configurar días de gracia -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalGracia"
+  role="presentation"
+  (click)="cerrarModalGracia()"
+>
+  <div
+    class="card card-pad modal-panel"
+    role="dialog"
+    aria-labelledby="modal-gracia-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h4 id="modal-gracia-title" class="modal-title">Configurar días de gracia</h4>
+    <p class="help">
+      Cantidad de días de gracia global para el pago de mensualidades (1–10).
+    </p>
+
+    <form class="form" [formGroup]="graciaForm" (ngSubmit)="guardarDiasGracia()">
+      <div class="field">
+        <label class="label" for="dias-gracia-global">Días de gracia mensual</label>
+        <input
+          id="dias-gracia-global"
+          class="control"
+          type="number"
+          formControlName="dias"
+          required
+          min="1"
+          max="10"
+        />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="guardandoGracia || graciaForm.invalid">
+          Guardar
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalGracia()" [disabled]="guardandoGracia">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

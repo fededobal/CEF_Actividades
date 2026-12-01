@@ -1,0 +1,112 @@
+.catalog-main-content {
+  max-width: 1100px;
+  margin: 1rem auto 2rem;
+  padding: 1rem;
+}
+
+.catalog-head {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.catalog-subtitle {
+  color: var(--muted);
+  margin: 0.25rem 0 0;
+}
+
+.table-block {
+  margin-top: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 1rem;
+}
+
+.table-block h2 {
+  margin: 0 0 0.75rem;
+}
+
+.catalog-empty {
+  margin: 0;
+  text-align: center;
+}
+
+.actividades-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.actividad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.actividad-nombre {
+  margin: 0;
+  color: var(--brand-blue);
+  font-size: 1.15rem;
+}
+
+.actividad-desc {
+  margin: 0;
+  color: var(--muted);
+  flex: 1;
+}
+
+.actividad-precio {
+  margin: 0;
+  font-weight: 800;
+}
+
+.actividad-card .btn {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--brand-red);
+  font-weight: 800;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.socios-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+  min-width: 620px;
+}
+
+.socios-table th,
+.socios-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.socios-table th {
+  font-weight: 900;
+  color: var(--brand-blue);
+}
+
+/* Ajustes mobile-first */
+@media (max-width: 720px) {
+  .catalog-main-content {
+    padding: 0.75rem;
+  }
+
+  .table-block {
+    padding: 0.85rem;
+  }
+}

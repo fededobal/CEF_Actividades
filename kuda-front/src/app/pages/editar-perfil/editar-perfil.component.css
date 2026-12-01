@@ -1,0 +1,11 @@
+/* La UI base usa las clases globales (.card, .form, .control, .btn-primary, .error-text).
+   Acá sólo agregamos el banner de éxito para no duplicar el sistema. */
+
+:host {
+  display: block;
+}
+
+.success-banner {
+  font-weight: 900;
+  color: var(--brand-blue);
+}

@@ -1,0 +1,177 @@
+<section class="card usuarios-section salas-section">
+  <div class="card-head">
+    <h3>Salas</h3>
+    <div class="card-head-actions">
+      <button
+        *ngIf="isAdministrativo"
+        type="button"
+        class="btn btn-primary"
+        (click)="onAgregar()"
+      >
+        Agregar sala
+      </button>
+    </div>
+  </div>
+
+  <div class="card card-pad" *ngIf="isLoading">
+    <p class="help">Cargando…</p>
+  </div>
+
+  <div class="card card-pad" *ngIf="!isLoading && errorMsg">
+    <p class="error-text">{{ errorMsg }}</p>
+  </div>
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && !errorMsg && salas.length === 0">
+    <p>No aun no hay salas para mostrar.</p>
+  </div>
+
+  <ul class="salas-grid" *ngIf="!isLoading && !errorMsg && salas.length > 0">
+    <li class="card card-pad sala-card" *ngFor="let sala of salas">
+      <div class="sala-card-head">
+        <span class="sala-identificador">{{ sala.identificador }}</span>
+        <span class="sala-badge" [class.sala-badge-inactiva]="!sala.estado_activo">
+          {{ estadoSalaLabel(sala.estado_activo) }}
+        </span>
+      </div>
+
+      <p class="sala-cupo">Cupo: <strong>{{ sala.cupo }}</strong></p>
+
+      <div class="form-actions" *ngIf="isAdministrativo">
+        <button type="button" class="btn btn-secondary" (click)="onModificar(sala)">
+          Modificar
+        </button>
+        <button
+          *ngIf="sala.estado_activo"
+          type="button"
+          class="btn btn-deshabilitar"
+          (click)="onDeshabilitar(sala)"
+        >
+          Deshabilitar
+        </button>
+        <button
+          *ngIf="!sala.estado_activo"
+          type="button"
+          class="btn btn-habilitar"
+          (click)="onHabilitar(sala)"
+        >
+          Habilitar
+        </button>
+        <button type="button" class="btn btn-danger" (click)="onEliminar(sala)">
+          Eliminar
+        </button>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- Modal: Agregar sala -->
+<div class="modal-overlay" *ngIf="showModalAgregar" (click)="cerrarModales()">
+  <div class="card card-pad modal-panel" role="dialog" (click)="$event.stopPropagation()">
+    <h4 class="modal-title">Agregar sala</h4>
+    <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+    <form [formGroup]="formSala" (ngSubmit)="onSubmitAgregar()" class="form" ngNativeValidate>
+      <div class="field">
+        <label class="label" for="agregar-identificador">Identificador</label>
+        <input id="agregar-identificador" class="control" formControlName="identificador" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label class="label" for="agregar-cupo">Cupo</label>
+        <input id="agregar-cupo" class="control" type="number" min="10" formControlName="cupo" required />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="modalSubmitting">
+          {{ modalSubmitting ? 'Guardando…' : 'Agregar' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModales()" [disabled]="modalSubmitting">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Modificar sala -->
+<div class="modal-overlay" *ngIf="showModalModificar" (click)="cerrarModales()">
+  <div class="card card-pad modal-panel" role="dialog" (click)="$event.stopPropagation()">
+    <h4 class="modal-title">Modificar sala</h4>
+    <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+    <form [formGroup]="formSala" (ngSubmit)="onSubmitModificar()" class="form" ngNativeValidate>
+      <div class="field">
+        <label class="label" for="modificar-identificador">Identificador</label>
+        <input id="modificar-identificador" class="control" formControlName="identificador" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label class="label" for="modificar-cupo">Cupo</label>
+        <input id="modificar-cupo" class="control" type="number" min="10" formControlName="cupo" required />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          {{ modalSubmitting ? 'Guardando…' : 'Aplicar cambios' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModales()" [disabled]="modalSubmitting">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Habilitar sala -->
+<div class="modal-overlay" *ngIf="showModalHabilitar" (click)="cerrarModales()">
+  <div class="card card-pad modal-panel" role="dialog" (click)="$event.stopPropagation()">
+    <h4 class="modal-title">Habilitar sala</h4>
+    <p class="modal-confirm-msg" *ngIf="selectedSala">
+      ¿Confirmás habilitar la sala <strong>{{ selectedSala.identificador }}</strong>?
+    </p>
+    <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-primary" (click)="onConfirmarHabilitar()" [disabled]="modalSubmitting">
+        {{ modalSubmitting ? 'Procesando…' : 'Habilitar' }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="cerrarModales()" [disabled]="modalSubmitting">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Deshabilitar sala -->
+<div class="modal-overlay" *ngIf="showModalDeshabilitar" (click)="cerrarModales()">
+  <div class="card card-pad modal-panel modal-panel-danger" role="dialog" (click)="$event.stopPropagation()">
+    <h4 class="modal-title">Deshabilitar sala</h4>
+    <p class="modal-confirm-msg" *ngIf="selectedSala">
+      ¿Confirmás deshabilitar la sala <strong>{{ selectedSala.identificador }}</strong>?
+    </p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-danger" (click)="onConfirmarDeshabilitar()">
+        {{ modalSubmitting ? 'Procesando…' : 'Confirmar' }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="cerrarModales()">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Eliminar sala -->
+<div class="modal-overlay" *ngIf="showModalEliminar" (click)="cerrarModales()">
+  <div class="card card-pad modal-panel modal-panel-danger" role="dialog" (click)="$event.stopPropagation()">
+    <h4 class="modal-title">Eliminar sala</h4>
+    <p class="modal-confirm-msg" *ngIf="selectedSala">
+      ¿Confirmás eliminar la sala <strong>{{ selectedSala.identificador }}</strong>?
+      Esta acción no se puede deshacer.
+    </p>
+    <div class="form-actions">
+      <button type="button" class="btn btn-danger" (click)="onConfirmarEliminar()">
+        {{ modalSubmitting ? 'Eliminando…' : 'Confirmar' }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="cerrarModales()">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>

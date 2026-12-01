@@ -1,0 +1,243 @@
+<section class="card usuarios-section actividades-section">
+  <div class="card-head">
+    <h3>Actividades</h3>
+    <div class="card-head-actions">
+      <button
+        *ngIf="isAdministrativo"
+        type="button"
+        class="btn btn-primary"
+        (click)="onAgregar()"
+      >
+        Agregar actividad
+      </button>
+    </div>
+  </div>
+
+  <div class="card card-pad" *ngIf="isLoading">
+    <p class="help">Cargando…</p>
+  </div>
+
+
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && actividades.length === 0">
+    <p>No hay actividades</p>
+  </div>
+
+  <ul class="actividades-grid" *ngIf="!isLoading && actividades.length > 0">
+    <li class="card card-pad actividad-card" *ngFor="let actividad of actividades">
+      <div class="actividad-card-head">
+        <h4 class="actividad-nombre">{{ actividad.nombre }}</h4>
+        <span class="actividad-badge" *ngIf="!actividad.activa">Inactiva</span>
+      </div>
+
+      <p
+        class="actividad-descripcion"
+        *ngIf="actividad.descripcion"
+        [title]="actividad.descripcion"
+        (click)="toggleDescripcion($event)"
+      >
+        {{ actividad.descripcion }}
+      </p>
+
+      <p class="actividad-precio">{{ formatPrecio(actividad.precio) }}</p>
+
+      <div class="act-acciones" *ngIf="isAdministrativo">
+        <button type="button" class="btn-act accion-modificar" (click)="onModificar(actividad)">
+          Modificar actividad
+        </button>
+        <button
+          type="button"
+          class="btn-act accion-precio"
+          (click)="onModificarPrecio(actividad)"
+          *ngIf="isDueno"
+        >
+          Modificar precio
+        </button>
+        <button type="button" class="btn-act accion-eliminar" (click)="onEliminar(actividad)">
+          Eliminar actividad
+        </button>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- Modal: Agregar actividad -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalAgregar"
+  role="presentation"
+  (click)="cerrarModalAgregar()"
+>
+  <div class="card card-pad modal-panel" role="dialog" aria-labelledby="modal-agregar-title" (click)="$event.stopPropagation()">
+    <h4 id="modal-agregar-title" class="modal-title">Agregar actividad</h4>
+
+    <form class="form" (ngSubmit)="submitAgregar()">
+      <div class="field">
+        <label class="label" for="agregar-nombre">Nombre de actividad</label>
+        <input
+          id="agregar-nombre"
+          class="control"
+          type="text"
+          name="nombre"
+          [(ngModel)]="formNombre"
+          [attr.aria-invalid]="modalError && !formNombre.trim() ? true : null"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="agregar-descripcion">Descripción</label>
+        <textarea
+          id="agregar-descripcion"
+          class="control"
+          name="descripcion"
+          rows="3"
+          [(ngModel)]="formDescripcion"
+        ></textarea>
+      </div>
+      <div class="field">
+        <label class="label" for="agregar-precio">Precio mensual</label>
+        <input
+          id="agregar-precio"
+          class="control"
+          type="number"
+          name="precio"
+          step="0.01"
+          [(ngModel)]="formPrecio"
+          autocomplete="off"
+        />
+      </div>
+
+
+
+      <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="modalSubmitting">
+          Agregar actividad
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalAgregar()" [disabled]="modalSubmitting">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Modificar actividad -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalModificar"
+  role="presentation"
+  (click)="cerrarModalModificar()"
+>
+  <div class="card card-pad modal-panel" role="dialog" aria-labelledby="modal-modificar-title" (click)="$event.stopPropagation()">
+    <h4 id="modal-modificar-title" class="modal-title">Modificar actividad</h4>
+    <p class="help" *ngIf="selectedActividad">Editando: {{ selectedActividad.nombre }}</p>
+
+    <form class="form" (ngSubmit)="submitModificar()">
+      <div class="field">
+        <label class="label" for="modificar-nombre">Nombre de actividad</label>
+        <input
+          id="modificar-nombre"
+          class="control"
+          type="text"
+          name="nombre"
+          [(ngModel)]="formNombre"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="modificar-descripcion">Descripción</label>
+        <textarea
+          id="modificar-descripcion"
+          class="control"
+          name="descripcion"
+          rows="3"
+          [(ngModel)]="formDescripcion"
+        ></textarea>
+      </div>
+
+
+
+      <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="modalSubmitting">
+          Modificar actividad
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalModificar()" [disabled]="modalSubmitting">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Modificar precio -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalPrecio"
+  role="presentation"
+  (click)="cerrarModalPrecio()"
+>
+  <div class="card card-pad modal-panel" role="dialog" aria-labelledby="modal-precio-title" (click)="$event.stopPropagation()">
+    <h4 id="modal-precio-title" class="modal-title">Modificar precio</h4>
+    <p class="help" *ngIf="selectedActividad">
+      {{ selectedActividad.nombre }} — precio actual: {{ formatPrecio(selectedActividad.precio) }}
+    </p>
+
+    <form class="form" (ngSubmit)="submitPrecio()">
+      <div class="field">
+        <label class="label" for="precio-nuevo">Nuevo precio</label>
+        <input
+          id="precio-nuevo"
+          class="control"
+          type="number"
+          name="precio"
+          step="0.01"
+          [(ngModel)]="formPrecio"
+        />
+      </div>
+
+      <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="modalSubmitting">
+          Guardar cambios
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalPrecio()" [disabled]="modalSubmitting">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Eliminar actividad -->
+<div
+  class="modal-overlay"
+  *ngIf="showModalEliminar"
+  role="presentation"
+  (click)="cerrarModalEliminar()"
+>
+  <div class="card card-pad modal-panel modal-panel-danger" role="dialog" aria-labelledby="modal-eliminar-title" (click)="$event.stopPropagation()">
+    <h4 id="modal-eliminar-title" class="modal-title">Eliminar actividad</h4>
+    <p class="help" *ngIf="selectedActividad">
+      ¿Confirmás la eliminación de <strong>{{ selectedActividad.nombre }}</strong>?
+      Esta acción dará de baja la actividad en el sistema.
+    </p>
+
+    <p class="error-text" *ngIf="modalError">{{ modalError }}</p>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-danger" (click)="submitEliminar()" [disabled]="modalSubmitting">
+        Eliminar actividad
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="cerrarModalEliminar()" [disabled]="modalSubmitting">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,508 @@
+<div class="container" style="padding-top: 1.25rem;">
+  <header class="page-head">
+    <h2>Clases disponibles</h2>
+    <p class="help">Explorá las clases y reservá tu lugar.</p>
+  </header>
+
+  <div class="card card-pad banner-pago-en-curso" *ngIf="bannerPagoEnCurso" role="status">
+    <p class="help" style="margin: 0;">{{ bannerPagoEnCurso }}</p>
+  </div>
+
+  <div class="card card-pad success-banner" *ngIf="bannerSuccess" role="status" style="display: flex; justify-content: space-between; align-items: center;">
+    <span>{{ bannerSuccess }}</span>
+    <button type="button" (click)="bannerSuccess = ''" aria-label="Cerrar" style="background: none; border: none; cursor: pointer; font-size: 1.2rem; padding: 0; color: inherit;">&times;</button>
+  </div>
+
+  <div class="card card-pad" *ngIf="bannerError" style="background-color: var(--danger-color, #e74c3c); color: white; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+    <p style="margin: 0;">{{ bannerError }}</p>
+    <button type="button" (click)="bannerError = ''" aria-label="Cerrar" style="background: none; border: none; cursor: pointer; font-size: 1.2rem; padding: 0; color: inherit;">&times;</button>
+  </div>
+
+  <!-- Cupos liberados desde lista de espera -->
+  <section class="cupos-pendientes" *ngIf="cuposPendientes.length > 0">
+    <h3 class="cupos-pendientes-titulo">Cupos disponibles para vos</h3>
+    <p class="help cupos-pendientes-ayuda">
+      Se liberó un lugar en una clase donde estabas en lista de espera. Confirmá tu asistencia o rechazá el lugar.
+    </p>
+    <article class="card card-pad cupo-pendiente-card" *ngFor="let cupo of cuposPendientes">
+      <div class="cupo-pendiente-info">
+        <p class="cupo-pendiente-nombre">{{ cupo.actividad }}</p>
+        <p class="help">
+          {{ cupo.diaSemana }} · {{ cupo.horaInicio }} – {{ cupo.horaFin }} · Sala {{ cupo.sede }}
+          <ng-container *ngIf="cupo.fechaClase"> · {{ cupo.fechaClase | fechaAr }}</ng-container>
+        </p>
+      </div>
+      <div class="form-actions cupo-pendiente-acciones">
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="cupoAccionId === cupo.id"
+          (click)="confirmarCupoLista(cupo)"
+        >
+          Confirmar asistencia
+        </button>
+        <button
+          class="btn btn-secondary"
+          type="button"
+          [disabled]="cupoAccionId === cupo.id"
+          (click)="rechazarCupoLista(cupo)"
+        >
+          Rechazar lugar
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <!-- Filtros -->
+  <form class="filtros-form" [formGroup]="filtros">
+    <div class="filtros-row">
+      <div class="field">
+        <div class="label">Actividad</div>
+        <select class="control" formControlName="actividad">
+          <option value="">Todas</option>
+          <option *ngFor="let a of actividades" [value]="a">{{ a }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Día</div>
+        <select class="control" formControlName="dia">
+          <option value="">Todos</option>
+          <option *ngFor="let d of dias" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Hora de inicio</div>
+        <select class="control" formControlName="hora">
+          <option value="">Todas</option>
+          <option *ngFor="let h of horas" [value]="h">{{ h }}</option>
+        </select>
+      </div>
+      <button
+        *ngIf="hayFiltros()"
+        type="button"
+        class="btn-limpiar"
+        (click)="limpiarFiltros()"
+      >
+        Limpiar
+      </button>
+    </div>
+  </form>
+
+  <!-- Estados -->
+  <div class="card card-pad empty-state" *ngIf="isLoading">
+    <p class="help">Cargando clases…</p>
+  </div>
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && errorMsg">
+    <p class="error-text">{{ errorMsg }}</p>
+  </div>
+
+  <div class="card card-pad empty-state" *ngIf="!isLoading && !errorMsg && clasesFiltradas.length === 0">
+    <p class="help">No existen clases para mostrar{{ hayFiltros() ? ' con los filtros seleccionados' : '' }}.</p>
+  </div>
+
+  <!-- Secciones por actividad -->
+  <ng-container *ngIf="!isLoading && !errorMsg && clasesFiltradas.length > 0">
+    <section class="actividad-grupo" *ngFor="let grupo of clasesPorActividad">
+      <h3 class="actividad-titulo">{{ grupo.actividad }}</h3>
+      <ul class="clases-grid">
+        <li class="card card-pad clase-card" *ngFor="let c of grupo.clases">
+          <div class="clase-head">
+            <div style="flex: 1;">
+              <p class="clase-nombre">{{ c.diaSemana }} · {{ c.horaInicio }} – {{ c.horaFin }}</p>
+              <p class="help" style="margin-top: 0.25rem; font-size: 0.85rem; cursor: pointer;"
+                 *ngIf="c.actividadDescripcion"
+                 (click)="c.descripcionExpandida = !c.descripcionExpandida">
+                {{ c.descripcionExpandida ? c.actividadDescripcion : acortarDescripcion(c.actividadDescripcion) }}
+              </p>
+            </div>
+            <div class="clase-badges">
+              <span class="abono-badge" *ngIf="c.abonoClaseVigente">Abonado</span>
+              <span class="reserva-badge" *ngIf="c.yaReservada">Reservada</span>
+              <span class="espera-badge" *ngIf="yaEnListaEspera(c.id)">En espera</span>
+              <span class="cupo-badge" [class.sin-cupo]="c.cupoDisponible === 0">
+                {{ c.cupoDisponible === 0 ? 'Sin cupo' : c.cupoDisponible + ' lugares' }}
+              </span>
+            </div>
+          </div>
+
+          <dl class="clase-info">
+            <div class="clase-info-row">
+              <dt>Sala</dt>
+              <dd>{{ c.sede }}</dd>
+            </div>
+            <div class="clase-info-row">
+              <dt>Próxima fecha</dt>
+              <dd>{{ c.proximaFecha | fechaAr }}</dd>
+            </div>
+            <div class="clase-info-row">
+              <dt>Cupo</dt>
+              <dd>{{ c.cupoDisponible }} / {{ c.cupoTotal }}</dd>
+            </div>
+          </dl>
+
+          <div class="form-actions">
+            <button
+              class="btn btn-primary"
+              type="button"
+              (click)="abrirDetalle(c)"
+            >
+              Ver detalle
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </ng-container>
+</div>
+
+<!-- ===== MODAL DE RESERVA ===== -->
+<div class="modal-backdrop" *ngIf="claseSeleccionada && pasoModal !== 'espera' && pasoModal !== 'resultado-espera'" (click)="cerrarModal()">
+  <div class="modal-card card card-pad" (click)="$event.stopPropagation()" *ngIf="claseSeleccionada as c">
+
+    <!-- Paso: detalle de la clase -->
+    <ng-container *ngIf="pasoModal === 'detalle'">
+      <h3 class="modal-titulo">{{ c.actividad }}</h3>
+      <p class="help">{{ c.diaSemana }} · {{ c.horaInicio }} – {{ c.horaFin }}</p>
+
+      <dl class="clase-info">
+        <div class="clase-info-row" *ngIf="c.actividadDescripcion">
+          <dt>Descripción</dt>
+          <dd>{{ c.actividadDescripcion }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Sala</dt>
+          <dd>{{ c.sede }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Próxima fecha</dt>
+          <dd>{{ c.proximaFecha | fechaAr }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Cupo disponible</dt>
+          <dd>{{ c.cupoDisponible }} / {{ c.cupoTotal }}</dd>
+        </div>
+      </dl>
+
+      <div class="form-actions">
+        <p class="error-text" *ngIf="errorModalMsg" style="margin-bottom: 0;">{{ errorModalMsg }}</p>
+        <!-- Si ya está en alguna lista de espera, mostrar opción para salir -->
+        <ng-container *ngIf="yaEnListaEspera(c.id)">
+          <div style="background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.35rem;">
+            <p style="margin: 0; font-size: 0.95rem; color: #664d03;">
+              <strong>Ya estás en la lista de espera de esta clase.</strong>
+            </p>
+            <p style="margin: 0; font-size: 0.9rem; color: #664d03;" *ngIf="obtenerPosicionListaEspera(c.id, 'MENSUAL') !== null">
+              • Lista Mensual (Abonado): Posición <strong>#{{ obtenerPosicionListaEspera(c.id, 'MENSUAL') }}</strong>
+            </p>
+            <p style="margin: 0; font-size: 0.9rem; color: #664d03;" *ngIf="obtenerPosicionListaEspera(c.id, 'INDIVIDUAL') !== null">
+              • Lista Individual: Posición <strong>#{{ obtenerPosicionListaEspera(c.id, 'INDIVIDUAL') }}</strong>
+            </p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin-bottom: 0.5rem;">
+            <button
+              *ngIf="estaEnListaMensual(c.id)"
+              class="btn btn-danger"
+              style="width: 100%; display: block;"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="salirListaEspera(c.id, 'MENSUAL')"
+            >
+              Salir de la lista de espera (Abonado)
+            </button>
+            <button
+              *ngIf="estaEnListaIndividual(c.id)"
+              class="btn btn-danger"
+              style="width: 100%; display: block;"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="salirListaEspera(c.id, 'INDIVIDUAL')"
+            >
+              Salir de la lista de espera (Individual)
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- Sin cupo: anotarse directamente a la lista de espera -->
+        <button
+          *ngIf="c.cupoDisponible === 0 && !c.abonoClaseVigente && !(estaEnListaIndividual(c.id) && estaEnListaMensual(c.id))"
+          class="btn btn-outline-blue"
+          type="button"
+          [disabled]="isSubmitting"
+          (click)="abrirEspera()"
+        >
+          Anotarse a lista de espera
+        </button>
+
+        <!-- Botón Reservar: con cupo disponible, sin membresía mensual y sin estar en ambas listas -->
+        <button
+          *ngIf="c.cupoDisponible > 0 && !c.abonoClaseVigente && !(estaEnListaIndividual(c.id) && estaEnListaMensual(c.id))"
+          class="btn btn-primary"
+          type="button"
+          [disabled]="isSubmitting"
+          (click)="abrirReserva()"
+        >
+          Reservar
+        </button>
+        <button class="btn btn-secondary" type="button" (click)="cerrarModal()">Cerrar</button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: modalidad (abonado vs individual) -->
+    <ng-container *ngIf="pasoModal === 'seleccion-modalidad'">
+      <h3 class="modal-titulo">Reservar clase</h3>
+      <p class="help">{{ c.actividad }} — {{ c.diaSemana }} {{ c.horaInicio }}</p>
+      <p class="help" *ngIf="c.abonoClaseVigente">
+        Ya tenés mensualidad activa en esta clase. No podés reservar otra mensualidad ni individualmente en esta misma clase.
+      </p>
+      <p class="help" *ngIf="estaEnListaMensual(c.id) && !c.abonoClaseVigente">
+        Ya estás anotado en la lista de espera de abonados. Podés reservar esta clase de forma individual.
+      </p>
+
+      <p class="error-text" *ngIf="errorModalMsg">{{ errorModalMsg }}</p>
+
+      <div class="opciones-pago">
+        <button
+          class="opcion-btn btn btn-primary"
+          type="button"
+          (click)="seleccionarModalidad('ABONADO')"
+          [disabled]="c.abonoClaseVigente || estaEnListaMensual(c.id)"
+        >
+          <strong>Abonado (mensualidad)</strong>
+          <span class="help">Inscripción mensual a la actividad</span>
+        </button>
+        <button
+          class="opcion-btn btn btn-secondary"
+          type="button"
+          (click)="seleccionarModalidad('INDIVIDUAL')"
+          [disabled]="c.abonoClaseVigente || estaEnListaIndividual(c.id)"
+        >
+          <strong>Clase individual</strong>
+          <span class="help">Una clase puntual (pago completo o seña)</span>
+        </button>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" (click)="cerrarModal()">Cancelar</button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: tipo de pago (solo no abonado) -->
+    <ng-container *ngIf="pasoModal === 'seleccion-pago'">
+      <h3 class="modal-titulo">Modalidad de pago</h3>
+      <p class="help">{{ c.actividad }} — {{ c.proximaFecha | fechaAr }}</p>
+
+      <p class="error-text" *ngIf="errorModalMsg">{{ errorModalMsg }}</p>
+
+      <div class="opciones-pago">
+        <button class="opcion-btn btn btn-primary" type="button" (click)="seleccionarTipoPago('PAGO_COMPLETO')">
+          <strong>Pago Completo</strong>
+          <span class="help">Abonás el total ahora</span>
+        </button>
+        <button
+          *ngIf="puedePagarSena(c)"
+          class="opcion-btn btn btn-secondary"
+          type="button"
+          (click)="seleccionarTipoPago('SEÑA')"
+        >
+          <strong>Señar (50%)</strong>
+          <span class="help">Abonas el 50% y reservas tu lugar</span>
+        </button>
+        <p class="help aviso-seña" *ngIf="!puedePagarSena(c)">
+          Ya no se aceptan señas porque la clase comienza en menos de {{ horasMinimasSena }} horas.
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" (click)="pasoModal = 'seleccion-modalidad'">Volver</button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: confirmación -->
+    <ng-container *ngIf="pasoModal === 'confirmacion'">
+      <h3 class="modal-titulo">{{ confirmacionTitulo() }}</h3>
+      <dl class="clase-info">
+        <div class="clase-info-row">
+          <dt>Actividad</dt>
+          <dd>{{ c.actividad }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Día y hora</dt>
+          <dd>{{ c.diaSemana }} {{ c.horaInicio }} – {{ c.horaFin }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Sala</dt>
+          <dd>{{ c.sede }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Próxima fecha</dt>
+          <dd>{{ c.proximaFecha | fechaAr }}</dd>
+        </div>
+        <div class="clase-info-row">
+          <dt>Pago</dt>
+          <dd>{{ confirmacionDetallePago() }}</dd>
+        </div>
+        <div
+          class="vale-selector-wrap"
+          *ngIf="tieneValesDisponibles()"
+        >
+          <div class="field">
+            <div class="label">Aplicar vale</div>
+            <div class="custom-select" (click)="$event.stopPropagation()">
+              <div
+                class="control vale-select-trigger"
+                [class.vale-select-trigger--elegido]="valeSeleccionado()"
+                role="button"
+                tabindex="0"
+                aria-haspopup="listbox"
+                [attr.aria-expanded]="showValesDropdown"
+                (click)="toggleValesDropdown($event)"
+                (keydown.enter)="toggleValesDropdown($event)"
+                (keydown.space)="toggleValesDropdown($event); $event.preventDefault()"
+              >
+                <span>{{ textoValeEnSelector() }}</span>
+                <span class="vale-select-caret" aria-hidden="true">▼</span>
+              </div>
+              <div class="vale-dropdown card" *ngIf="showValesDropdown" role="listbox">
+                <button
+                  type="button"
+                  class="vale-option"
+                  [class.vale-option--selected]="!valeSeleccionado()"
+                  role="option"
+                  [attr.aria-selected]="!valeSeleccionado()"
+                  (click)="seleccionarVale(null, $event)"
+                >
+                  Sin vale
+                </button>
+                <button
+                  type="button"
+                  class="vale-option"
+                  role="option"
+                  *ngFor="let v of valesFiltradosPorModalidad()"
+                  [class.vale-option--selected]="esValeSeleccionado(v.id)"
+                  [attr.aria-selected]="esValeSeleccionado(v.id)"
+                  (click)="seleccionarVale(v.id, $event)"
+                >
+                  ${{ v.monto | number }} — {{ etiquetaVale(v) }}
+                </button>
+              </div>
+            </div>
+            <p class="help">Elegí un vale para descontar del total. Solo podés usar uno por reserva.</p>
+          </div>
+        </div>
+        <div
+          class="clase-info-row"
+          *ngIf="montoDescuentoUpgrade() > 0"
+        >
+          <dt>Descuento por reserva individual</dt>
+          <dd>-${{ montoDescuentoUpgrade() | number }}</dd>
+        </div>
+        <div
+          class="clase-info-row"
+          *ngIf="montoDescuentoVale() > 0"
+        >
+          <dt>Descuento por vale</dt>
+          <dd>-${{ montoDescuentoVale() | number }}</dd>
+        </div>
+        <div
+          class="clase-info-row"
+          *ngIf="tieneValesDisponibles() || montoDescuentoUpgrade() > 0 || montoDescuentoVale() > 0"
+        >
+          <dt>Total</dt>
+          <dd>
+            <span *ngIf="montoDescuentoVale() === 0 && montoDescuentoUpgrade() === 0">${{ montoBaseReserva() | number }}</span>
+            <span *ngIf="montoDescuentoVale() > 0 || montoDescuentoUpgrade() > 0">
+              <s style="opacity: 0.6;">${{ montoBaseReserva() | number }}</s>
+              <strong style="margin-left: 0.5rem;">${{ montoFinalReserva() | number }}</strong>
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <p class="error-text" *ngIf="errorModalMsg">{{ errorModalMsg }}</p>
+
+      <!-- Botones de acción -->
+      <div class="form-actions">
+        <!-- Caso normal: Confirmar reserva -->
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="isSubmitting"
+          (click)="irAMedioCobro()"
+        >
+          {{ isSubmitting ? 'Reservando…' : 'Confirmar reserva' }}
+        </button>
+
+        <button
+          class="btn btn-secondary"
+          type="button"
+          (click)="volverDesdeConfirmacion()"
+        >
+          Volver
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- Paso: resultado exitoso o incompleto -->
+    <ng-container *ngIf="pasoModal === 'resultado'">
+      <div [class]="isReservaIncompleta ? 'resultado-warning' : 'resultado-ok'">
+        <span class="resultado-icono" *ngIf="!isReservaIncompleta">✓</span>
+        <span class="resultado-icono" *ngIf="isReservaIncompleta" style="color: var(--danger-color, #e74c3c); border-color: var(--danger-color, #e74c3c);">!</span>
+        <h3 *ngIf="!isReservaIncompleta">¡Reserva confirmada!</h3>
+        <h3 *ngIf="isReservaIncompleta" style="color: var(--danger-color, #e74c3c);">Reserva incompleta</h3>
+        <p class="help">{{ resultadoMsg }}</p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" (click)="cerrarModal()">Cerrar</button>
+      </div>
+    </ng-container>
+
+  </div>
+</div>
+
+<!-- ===== MODAL DE LISTA DE ESPERA ===== -->
+<div class="modal-backdrop" *ngIf="claseSeleccionada && (pasoModal === 'espera' || pasoModal === 'resultado-espera')" (click)="cerrarModal()">
+  <div class="modal-card card card-pad" (click)="$event.stopPropagation()" *ngIf="claseSeleccionada as c">
+
+    <ng-container *ngIf="pasoModal === 'espera'">
+      <h3 class="modal-titulo">Lista de espera</h3>
+      <p class="help">{{ c.actividad }} — {{ c.diaSemana }} {{ c.horaInicio }} ({{ c.sede }})</p>
+      <p class="help" style="margin-top: 0.5rem;">
+        Esta clase no tiene cupo disponible. Podés anotarte en la lista de espera y te notificaremos si se libera un lugar.
+      </p>
+
+      <p class="error-text" *ngIf="errorModalMsg">{{ errorModalMsg }}</p>
+
+      <div class="opciones-pago">
+        <ng-container *ngIf="!estaEnListaMensual(c.id)">
+          <button class="opcion-btn btn btn-primary" type="button" [disabled]="isSubmitting" (click)="confirmarEspera('ABONADO')">
+            <strong>Como abonado</strong>
+            <span class="help">Para el mes completo</span>
+          </button>
+        </ng-container>
+        <ng-container *ngIf="!estaEnListaIndividual(c.id)">
+          <button class="opcion-btn btn btn-secondary" type="button" [disabled]="isSubmitting" (click)="confirmarEspera('INDIVIDUAL')">
+            <strong>Clase individual</strong>
+            <span class="help">Solo para esta fecha</span>
+          </button>
+        </ng-container>
+      </div>
+
+      <div class="form-actions" style="margin-top: 0.25rem;">
+        <button class="btn btn-secondary" type="button" (click)="cerrarModal()">Cancelar</button>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="pasoModal === 'resultado-espera'">
+      <div class="resultado-ok">
+        <span class="resultado-icono">✓</span>
+        <h3>{{ resultadoEsperaTitulo() }}</h3>
+        <p class="help">{{ resultadoMsg }}</p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" (click)="cerrarModal()">Cerrar</button>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

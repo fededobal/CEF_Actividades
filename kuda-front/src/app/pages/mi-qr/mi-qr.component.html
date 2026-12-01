@@ -1,0 +1,32 @@
+<section class="container page-mi-qr">
+  <div class="card card-pad">
+    <h2>Mi código QR de acceso</h2>
+    <p class="help">
+      Presioná <strong>Generar QR</strong> para obtener tu código personal de acceso.
+      Solo se habilita si tenés una reserva activa dentro del horario actual (desde 30 minutos antes
+      del inicio de la clase hasta 30 minutos después del inicio) y tu cuota al día.
+    </p>
+
+    <div class="qr-actions">
+      <button type="button" class="btn btn-primary" (click)="generarQr()" [disabled]="loading">
+        {{ loading ? 'Generando…' : 'Generar QR' }}
+      </button>
+    </div>
+
+    <div class="qr-panel" *ngIf="qrData">
+      <qrcode
+        [qrdata]="qrData.token"
+        [width]="240"
+        [errorCorrectionLevel]="'M'"
+        [elementType]="'canvas'"
+      ></qrcode>
+
+      <div class="qr-meta">
+        <p><strong>{{ qrData.clase.nombre }}</strong></p>
+        <p class="help">
+          {{ qrData.clase.fecha }} · {{ qrData.clase.hora_inicio }} – {{ qrData.clase.hora_fin }}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

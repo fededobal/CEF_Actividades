@@ -1,0 +1,523 @@
+.administrativo-page {
+  padding: 1.5rem 1rem 2rem;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.administrativo-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.administrativo-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.administrativo-header-top h2 {
+  margin: 0;
+}
+
+.administrativo-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.current-user {
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.role-badge {
+  background: var(--brand-blue-600);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.btn-logout {
+  border: 1px solid #b00020;
+  background: #fff;
+  color: #b00020;
+  border-radius: 10px;
+  padding: 0.45rem 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn-logout:hover {
+  background: #b00020;
+  color: #fff;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 2;
+  /* La fila se apoya sobre el borde superior de la card grande, arrancando
+     después de la curva de la esquina para no pisar el redondeo. */
+  margin-bottom: -1px;
+  padding: 0 var(--radius-md);
+}
+
+.tabs button {
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  border-radius: 12px 12px 0 0;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tabs button:hover:not(.active) {
+  background: rgba(22, 63, 122, 0.06);
+  color: var(--brand-blue);
+}
+
+/* Pestaña activa = cara frontal de la card: fondo blanco que se funde con la
+   card de abajo (sin borde inferior, solapando 1px) y acento azul de marca. */
+.tabs button.active {
+  background: var(--surface);
+  color: var(--brand-blue);
+  font-weight: 800;
+  border-color: var(--border);
+  box-shadow: inset 0 3px 0 var(--brand-blue);
+}
+
+/* El contenido de cada pestaña (la card grande) arranca pegado a las pestañas,
+   para que la activa se una con la card. */
+.administrativo-page > app-actividades-list,
+.administrativo-page > app-usuarios-list,
+.administrativo-page > app-clases-list,
+.administrativo-page > app-salas-list,
+.administrativo-page > app-escanear-qr,
+.administrativo-page > app-asistencia-manual,
+.administrativo-page > app-pagos-list,
+.administrativo-page > app-reportes-panel,
+.administrativo-page > section {
+  display: block;
+  margin-top: 0;
+}
+
+/* ─── Selector de modo de la pestaña Asistencia ─────────────────────────────
+   Barra que se une con la pestaña activa; adentro, dos segmentos (QR / manual)
+   con el activo en azul de marca. */
+.asistencia-modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  margin: 0 0 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.asistencia-modo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.asistencia-modo svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.asistencia-modo:hover:not(.active) {
+  color: var(--brand-blue);
+  background: rgba(22, 63, 122, 0.06);
+}
+
+.asistencia-modo.active {
+  background: var(--brand-blue-600);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+
+
+.usuarios-section {
+  padding: 1.5rem !important;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.card-head-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.card-head button {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-action {
+  background: var(--brand-blue-600) !important;
+  color: #fff !important;
+  border-color: var(--brand-blue-600) !important;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .grid,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+input,
+select {
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+}
+
+.actions {
+  display: flex;
+  align-items: end;
+}
+
+.actions button {
+  width: 100%;
+  background: var(--brand-blue-600);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.table {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr 1fr 120px 160px;
+  gap: 0.75rem;
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+
+.row.head {
+  font-weight: 900;
+  color: var(--text);
+}
+
+.row .right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.danger {
+  background: #b00020 !important;
+}
+
+.error {
+  color: #b00020;
+  margin: 0.5rem 0 0;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0.5rem 0 0;
+}
+
+/* ─── Formulario de registro dentro de sección ───────────────────────────── */
+
+.form-section {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 1rem;
+}
+
+.form-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.form-section-actions {
+  margin-top: 0.75rem;
+}
+
+.success-msg {
+  color: var(--brand-blue);
+  font-weight: 600;
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* ─── Checkboxes de actividades ──────────────────────────────────────────── */
+
+.checkboxes-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.4rem;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  accent-color: var(--brand-blue-600);
+  padding: 0;
+}
+
+/* ─── Filtros de sección (estilo igual que usuarios-list) ────────────────── */
+
+.sec-filtros {
+  margin: 1rem 0 0.5rem;
+}
+
+.filtros-row {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.filtros-row-1col {
+  grid-template-columns: 2fr;
+  max-width: 400px;
+}
+
+.filtros-row-2col {
+  grid-template-columns: 2fr 1fr;
+}
+
+@media (max-width: 560px) {
+  .filtros-row-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Grilla de filas específica por sección ────────────────────────────── */
+
+.row-prof {
+  grid-template-columns: 1.5fr 1.5fr 1fr 2.5fr;
+}
+
+.row-emp {
+  grid-template-columns: 1.5fr 2fr 1fr 2.5fr;
+}
+
+/* ─── Badge de estado (empleados) ────────────────────────────────────────── */
+
+.emp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.emp-badge.emp-badge-inactivo {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--brand-red);
+}
+
+/* ─── Botón de edición en tabla ──────────────────────────────────────────── */
+
+.btn-tabla {
+  background: var(--brand-blue-600);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.btn-tabla:hover {
+  background: var(--brand-blue-700);
+  text-decoration: none;
+}
+
+.btn-tabla-danger {
+  background: var(--brand-red);
+}
+
+.btn-tabla-danger:hover {
+  background: var(--brand-red-700, #b91c1c);
+}
+
+.row .right {
+  gap: 0.5rem;
+}
+
+.modal-confirm-msg {
+  color: rgba(0, 0, 0, 0.75);
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+/* ─── Modal overlay ──────────────────────────────────────────────────────── */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+@media (min-width: 600px) {
+  .modal-overlay {
+    align-items: center;
+  }
+}
+
+.modal-panel {
+  background-color: #fff;
+  width: 100%;
+  max-width: min(480px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.modal-actions {
+  margin-top: 0.25rem;
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* ─── Info grid (igual que MiInformacionComponent) ───────────────────────── */
+
+.info-grid {
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.info-item:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.info-value {
+  font-weight: 500;
+  text-align: right;
+}
+

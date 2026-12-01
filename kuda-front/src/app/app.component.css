@@ -1,0 +1,56 @@
+/* La identidad visual global vive en `src/styles.css`.
+   Acá sólo agregamos ajustes responsive del navbar para que el menú del cliente
+   logueado (con más ítems) no se rompa en móvil. */
+
+.nav-link-active {
+  background: rgba(30, 64, 175, 0.12);
+  color: var(--brand-blue-700);
+}
+
+@media (max-width: 720px) {
+  .main-nav {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .main-nav .nav-link {
+    flex: 1 1 calc(50% - 0.35rem);
+    min-width: 0;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.92rem;
+    text-align: center;
+  }
+
+  .main-nav .nav-logout {
+    flex: 1 1 100%;
+  }
+}
+
+.btn-global-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  margin: 1.5rem 0 0 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+  z-index: 100;
+  position: relative; /* ensure it stays above normal content flow */
+}
+
+.btn-global-back:hover {
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 720px) {
+  .btn-global-back {
+    margin: 1rem 0 0 1rem;
+  }
+}

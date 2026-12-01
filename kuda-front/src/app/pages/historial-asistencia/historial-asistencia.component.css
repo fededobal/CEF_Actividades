@@ -1,0 +1,136 @@
+:host {
+  display: block;
+}
+
+.historial-section {
+  padding: 1.5rem !important;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.card-head h3 {
+  margin: 0;
+}
+
+.historial-filtros {
+  margin-bottom: 0.75rem;
+}
+
+.filtros-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+@media (max-width: 1100px) {
+  .filtros-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .filtros-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .filtros-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-action {
+  display: flex;
+  align-items: flex-end;
+}
+
+.btn-limpiar {
+  min-height: 44px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 1rem;
+  width: 100%;
+}
+
+.empty-msg {
+  text-align: center;
+  font-weight: 600;
+}
+
+.table {
+  border-top: 1px solid var(--border);
+  margin-top: 0.5rem;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.9fr 1fr 0.9fr 1.4fr minmax(120px, 0.9fr);
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  min-width: 900px;
+}
+
+.row.row-cliente {
+  grid-template-columns: 1.2fr 0.9fr 1.4fr minmax(120px, 0.9fr);
+  min-width: 640px;
+}
+
+.row.head {
+  font-weight: 800;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.cell-trunc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.badge-presente {
+  background: rgba(22, 163, 74, 0.15);
+  color: #15803d;
+}
+
+.badge-denegado {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.badge-ausente {
+  background: rgba(234, 179, 8, 0.18);
+  color: #a16207;
+}
+
+.motivo-denegado {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+}
