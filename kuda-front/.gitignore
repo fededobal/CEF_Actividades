@@ -79,3 +79,5 @@ project.xcworkspace/
 
 # CocoaPods (Dependencias de iOS)
 Pods/
+# Variables de entorno locales
+.env
