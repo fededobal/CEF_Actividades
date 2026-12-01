@@ -1,0 +1,45 @@
+{
+  "name": "gimnasio-kuda-backend",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "jest --runInBand --detectOpenHandles --forceExit",
+    "seed:all": "sequelize-cli db:seed:all",
+    "seed:undo": "sequelize-cli db:seed:undo:all",
+    "seed:demo-full": "node scripts/seed-demo-full.js",
+    "seed:manual-testing": "node scripts/seed-demo-full.js",
+    "seed:gracia-demo": "node scripts/seed-gracia-demo.js",
+    "seed:mensualidad-demo": "sequelize-cli db:seed --seed 20260701150000-mensualidades-anticipadas-demo.js",
+    "seed:lista-espera-demo": "sequelize-cli db:seed --seed 20260611120000-clase-lista-espera-demo.js",
+    "seed:test-reservas": "sequelize-cli db:seed --seed 20260625200000-test-reservas-lista-espera.js",
+    "seed:escenarios": "sequelize-cli db:seed --seed 20260626000000-demo-escenarios-barbaros.js",
+    "seed:vales": "sequelize-cli db:seed --seed 20260627120000-vales-demo.js",
+    "seed:cliente-suspendido": "sequelize-cli db:seed --seed 20260611180000-cliente-suspendido-demo.js",
+    "seed:reset-passwords": "sequelize-cli db:seed --seed 20260611190000-reset-demo-passwords.js"
+  },
+  "dependencies": {
+    "@sendgrid/mail": "^8.1.6",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "~1.4.4",
+    "cors": "^2.8.6",
+    "debug": "~2.6.9",
+    "dotenv": "^16.5.0",
+    "express": "~4.16.1",
+    "http-errors": "~1.6.3",
+    "jade": "~1.11.0",
+    "jsonwebtoken": "^9.0.3",
+    "mercadopago": "^2.12.0",
+    "morgan": "~1.9.1",
+    "node-cron": "^4.2.1",
+    "pg": "^8.16.0",
+    "sequelize": "^6.37.7"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2",
+    "nodemon": "^3.1.14",
+    "sequelize-cli": "^6.6.5",
+    "supertest": "^7.2.2"
+  }
+}
